@@ -67,12 +67,14 @@ public static class SurvivalBootstrap
 
         for (int layer = 0; layer < 3; layer++)
         {
-            var crown = GameObject.CreatePrimitive(PrimitiveType.Cone);
-            crown.name = "Pine Needles";
+            var crown = new GameObject("Pine Needles");
+            var filter = crown.AddComponent<MeshFilter>();
+            var renderer = crown.AddComponent<MeshRenderer>();
+            filter.sharedMesh = BuildCone();
             float scale = 1.8f - layer * 0.38f;
             crown.transform.position = position + Vector3.up * (height * (0.48f + layer * 0.19f));
             crown.transform.localScale = new Vector3(scale, height * 0.34f, scale);
-            crown.GetComponent<Renderer>().material = MakeMaterial(
+            renderer.material = MakeMaterial(
                 new Color(0.07f + layer * 0.025f, 0.19f + layer * 0.025f, 0.11f));
         }
     }
@@ -89,6 +91,31 @@ public static class SurvivalBootstrap
             resourceName == "Stone" ? new Color(0.38f, 0.40f, 0.39f) : new Color(0.40f, 0.24f, 0.11f));
         var pickup = item.AddComponent<ResourcePickup>();
         pickup.resourceName = resourceName;
+    }
+
+    private static Mesh BuildCone()
+    {
+        const int sides = 10;
+        var vertices = new Vector3[sides + 2];
+        var triangles = new int[sides * 6];
+        vertices[0] = new Vector3(0f, 1f, 0f);
+        vertices[1] = Vector3.zero;
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.PI * 2f / sides;
+            vertices[i + 2] = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            int t = i * 6;
+            int a = i + 2;
+            int b = (i + 1) % sides + 2;
+            triangles[t] = 0; triangles[t + 1] = b; triangles[t + 2] = a;
+            triangles[t + 3] = 1; triangles[t + 4] = a; triangles[t + 5] = b;
+        }
+        var mesh = new Mesh();
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     private static Material MakeMaterial(Color color)
